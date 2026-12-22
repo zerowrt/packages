@@ -1,0 +1,66 @@
+From: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+Subject: [PATCH] rtsp: adapt to conntrack helper API
+
+Linux 7.4 removed the tuple member from struct nf_conntrack_helper,
+turned expect_policy into an array and changed
+nf_conntrack_helper_register() to return the registered copy through
+an output pointer. Initialise the helper with nf_ct_helper_init()
+like the in-tree helpers and unregister the returned pointer.
+
+Not submitted upstream yet.
+--- a/extensions/rtsp/nf_conntrack_rtsp.c
++++ b/extensions/rtsp/nf_conntrack_rtsp.c
+@@ -676,6 +676,7 @@ static int help(struct sk_buff *skb, uns
+ }
+ 
+ static struct nf_conntrack_helper rtsp_helpers[MAX_PORTS];
++static struct nf_conntrack_helper *rtsp_helper_ptrs[MAX_PORTS];
+ static char rtsp_names[MAX_PORTS][10];
+ 
+ /* This function is intentionally _NOT_ defined as __exit */
+@@ -685,7 +686,8 @@ fini(void)
+ 	int i;
+ 	for (i = 0; i < num_ports; i++) {
+ 		pr_debug("unregistering port %d\n", ports[i]);
+-		nf_conntrack_helper_unregister(&rtsp_helpers[i]);
++		if (rtsp_helper_ptrs[i])
++			nf_conntrack_helper_unregister(rtsp_helper_ptrs[i]);
+ 	}
+ 	kfree(rtsp_buffer);
+ }
+@@ -719,13 +721,6 @@ init(void)
+ 
+ 	for (i = 0; (i < MAX_PORTS) && ports[i]; i++) {
+ 		hlpr = &rtsp_helpers[i];
+-		memset(hlpr, 0, sizeof(struct nf_conntrack_helper));
+-		hlpr->tuple.src.l3num = AF_INET;
+-		hlpr->tuple.src.u.tcp.port = htons(ports[i]);
+-		hlpr->tuple.dst.protonum = IPPROTO_TCP;
+-		hlpr->expect_policy = &rtsp_exp_policy;
+-		hlpr->me = THIS_MODULE;
+-		hlpr->help = help;
+ 
+ 		tmpname = &rtsp_names[i][0];
+ 		if (ports[i] == RTSP_PORT) {
+@@ -734,16 +729,13 @@ init(void)
+ 			sprintf(tmpname, "rtsp-%d", i);
+ 		}
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,3,0)
+-		strscpy(hlpr->name, tmpname, sizeof(hlpr->name));
+-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,6,0)
+-		strlcpy(hlpr->name, tmpname, sizeof(hlpr->name));
+-#else
+-		hlpr->name = tmpname;
+-#endif
++		nf_ct_helper_init(hlpr, AF_INET, IPPROTO_TCP, tmpname,
++				  &rtsp_exp_policy, 0, help, NULL,
++				  THIS_MODULE);
+ 		pr_debug("port #%d: %d\n", i, ports[i]);
+ 
+-		ret = nf_conntrack_helper_register(hlpr);
++		ret = nf_conntrack_helper_register(hlpr,
++						   &rtsp_helper_ptrs[i]);
+ 
+ 		if (ret) {
+ 			printk("nf_conntrack_rtsp: ERROR registering port %d\n", ports[i]);
