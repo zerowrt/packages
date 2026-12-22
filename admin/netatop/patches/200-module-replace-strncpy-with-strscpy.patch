@@ -1,0 +1,20 @@
+From: MinimaxFlora <MinimaxFlora@users.noreply.github.com>
+Subject: [PATCH] module: replace strncpy with strscpy
+
+Linux 7.4 no longer declares strncpy for modules, so the build fails
+with an implicit declaration error. strscpy is the supported
+replacement and always NUL-terminates the command buffer.
+
+Not submitted upstream yet.
+
+--- a/module/netatop.c
++++ b/module/netatop.c
+@@ -994,7 +994,7 @@ get_taskinfo(pid_t id, char type)
+ 		tip->btime++;
+ #endif
+ 
+-	strncpy(tip->command, current->comm, COMLEN);
++	strscpy(tip->command, current->comm, COMLEN);
+ 
+ 	return tip;
+ }
