@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=containerd
-PKG_VERSION:=2.2.5
+PKG_VERSION:=2.4.3
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=LICENSE
@@ -9,41 +9,34 @@ PKG_CPE_ID:=cpe:/a:linuxfoundation:containerd
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://codeload.github.com/containerd/containerd/tar.gz/v${PKG_VERSION}?
-PKG_HASH:=ca9c2084ab92b3ce073fa4e43f29a0cad33c2ea71d4e09777acfc082b90049db
+PKG_HASH:=8358a8a09b482f86dd16398503ec76841bb8ea9bc6facc3322d83a55fbd6dac4
 
 PKG_MAINTAINER:=Gerard Ryan <G.M0N3Y.2503@gmail.com>
 
 PKG_BUILD_DEPENDS:=golang/host dockerd
 PKG_BUILD_PARALLEL:=1
 PKG_INSTALL:=1
+PKG_BUILD_FLAGS:=no-mips16
 
 GO_PKG:=github.com/containerd/containerd
 
 include $(INCLUDE_DIR)/package.mk
 include ../../lang/golang/golang-package.mk
 
-EMPTY:=
-SPACE:= $(EMPTY) $(EMPTY)
-ARCH_DEPENDS:=@($(subst $(SPACE),||,$(strip $(filter-out mips mips64 mipsel mips64el,$(subst ||,$(SPACE),$(patsubst @(%),%,$(GO_ARCH_DEPENDS)))))))
-
 define Package/containerd
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=containerd container runtime
   URL:=https://containerd.io/
-  DEPENDS:=$(ARCH_DEPENDS) +btrfs-progs +runc
+  DEPENDS:=$(GO_ARCH_DEPENDS) +btrfs-progs +runc
   MENU:=1
 endef
 
 define Package/containerd/description
-  An industry-standard container runtime with an emphasis on simplicity,
-  robustness and portability.
+An industry-standard container runtime with an emphasis on simplicity, robustness and portability
 endef
 
-GO_PKG_INSTALL_EXTRA:=\
-	vendor/google.golang.org/protobuf/internal/editiondefaults/editions_defaults.binpb \
-	Makefile \
-	vendor/modules.txt
+GO_PKG_INSTALL_ALL:=1
 
 MAKE_PATH:=$(GO_PKG_WORK_DIR_NAME)/build/src/$(GO_PKG)
 MAKE_VARS += $(GO_PKG_VARS)
@@ -60,6 +53,13 @@ endif
 
 # Reset golang-package.mk overrides so we can use the Makefile
 Build/Compile=$(call Build/Compile/Default)
+
+# Fix build error caused by missing info/git file required by //go:embed in nri vendor dependency
+define Build/Compile/Pre
+	mkdir -p $(PKG_BUILD_DIR)/$(MAKE_PATH)/vendor/github.com/containerd/nri/pkg/version/info
+	echo "v$(PKG_VERSION)" > $(PKG_BUILD_DIR)/$(MAKE_PATH)/vendor/github.com/containerd/nri/pkg/version/info/git
+endef
+Hooks/Compile/Pre += Build/Compile/Pre
 
 define Package/containerd/install
 	$(INSTALL_DIR) $(1)/usr/bin/
