@@ -15,7 +15,7 @@ PKG_GIT_SHORT_COMMIT:=57d3ebd # SHA1 used within the docker executables
 
 PKG_MAINTAINER:=Gerard Ryan <G.M0N3Y.2503@gmail.com>
 
-PKG_BUILD_DEPENDS:=golang/host dockerd
+PKG_BUILD_DEPENDS:=golang1.27/host dockerd
 PKG_BUILD_PARALLEL:=1
 PKG_BUILD_FLAGS:=no-mips16
 
