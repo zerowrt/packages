@@ -80,8 +80,6 @@ upgrade_init() {
 	fi
 
 	set_if_empty "$init_section" enabled 1
-	set_if_empty "$init_section" stdout 1
-	set_if_empty "$init_section" stderr 1
 	set_if_empty "$init_section" respawn 1
 }
 

@@ -33,8 +33,8 @@ validate_section_natmap() {
 		'forward_timeout:and(uinteger, min(1))' \
 		'forward_congestion:string' \
 		'notify_script:file' \
-		'log_stdout:bool:1' \
-		'log_stderr:bool:1'
+		'log_stdout:bool:0' \
+		'log_stderr:bool:0'
 }
 
 natmap_instance() {

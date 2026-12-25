@@ -913,8 +913,6 @@ service_triggers() {
 start_service() {
 	local init_cfg=
 	local enabled=0
-	local stdout=1
-	local stderr=1
 	local respawn=1
 	local run_user=
 	local run_group=
@@ -958,8 +956,6 @@ start_service() {
 		config_list_foreach "$init_cfg" conf_inc _append_conf_file
 		[ "$_TOML_ERR" = "0" ] || return 1
 
-		config_get_bool stdout "$init_cfg" stdout 1
-		config_get_bool stderr "$init_cfg" stderr 1
 		config_get_bool respawn "$init_cfg" respawn 1
 		config_get run_user "$init_cfg" user
 		config_get run_group "$init_cfg" group
@@ -995,8 +991,8 @@ start_service() {
 		config_list_foreach "$init_cfg" conf_inc _watch_conf_file
 	fi
 
-	procd_set_param stdout "$stdout"
-	procd_set_param stderr "$stderr"
+	procd_set_param stdout 0
+	procd_set_param stderr 0
 
 	[ -n "$run_user" ] && procd_set_param user "$run_user"
 	[ -n "$run_group" ] && procd_set_param group "$run_group"
