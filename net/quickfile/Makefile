@@ -8,7 +8,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=quickfile
 PKG_VERSION:=2.0.9
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=quickfile-src-$(PKG_VERSION).tar.xz
 PKG_SOURCE_URL:=https://r2.cooluc.com/source
@@ -24,6 +24,9 @@ PKG_BUILD_PARALLEL:=1
 
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/rust-package.mk
+
+# Upstream tarball ships no cargo vendor directory, so crates must be fetched.
+CARGO_PKG_ARGS:=--locked
 
 define Package/quickfile
 	SECTION:=net
