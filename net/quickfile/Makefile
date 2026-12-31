@@ -23,7 +23,7 @@ PKG_BUILD_DEPENDS:=rust/host
 PKG_BUILD_PARALLEL:=1
 
 include $(INCLUDE_DIR)/package.mk
-include $(INCLUDE_DIR)/rust-package.mk
+include $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk
 
 # Upstream tarball ships no cargo vendor directory, so crates must be fetched.
 CARGO_PKG_ARGS:=--locked
