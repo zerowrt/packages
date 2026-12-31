@@ -8,13 +8,14 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=sqm-scripts
-PKG_SOURCE_VERSION:=20ba92639546075d8e39346dcb88a3cdfe8ee903
-PKG_VERSION:=1.7.2
-PKG_RELEASE:=1
+PKG_SOURCE_VERSION:=fe04f1d152f35c92c3c4f20d47552b2bebcd2f60
+PKG_VERSION:=1.8.0
+PKG_RELEASE:=2
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION)-$(PKG_SOURCE_VERSION).tar.zst
 
 PKG_SOURCE_PROTO:=git
-PKG_SOURCE_URL:=https://github.com/tohojo/sqm-scripts
-PKG_MIRROR_HASH:=578f7cbf5268a9f7e1689fd6365c11d8d9baebf46773237f46393088d792d8ce
+PKG_SOURCE_URL:=https://github.com/JuliusBairaktaris/sqm-scripts
+PKG_MIRROR_HASH:=6fe83d89f854b3285a771469149a7217f92ab9b6a074fc43ea463e9a0bd43de0
 
 PKG_MAINTAINER:=Toke Høiland-Jørgensen <toke@toke.dk>
 PKG_LICENSE:=GPL-2.0-only
@@ -24,7 +25,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/sqm-scripts
   SECTION:=net
   CATEGORY:=Base system
-  DEPENDS:=+tc +ip +kmod-sched-cake +kmod-ifb +iptables +iptables-mod-ipopt
+  DEPENDS:=+tc +ip +kmod-sched-cake +kmod-ifb +nftables
   TITLE:=SQM Scripts (QoS)
   PKGARCH:=all
 endef
