@@ -39,6 +39,21 @@ find_network_device() {
 	echo "${device_section}"
 }
 
+check_zone() {
+	local cfg="$1"
+	local name
+
+	config_get name "$cfg" name
+	[ "$name" = "lan" ] && echo "$cfg"
+}
+
+find_lan_zone() {
+	local section
+
+	config_load firewall
+	config_foreach check_zone zone
+}
+
 boot() {
 	uciadd
 	rc_procd start_service
@@ -91,6 +106,9 @@ uciadd() {
 		uci_quiet set firewall.@zone[-1].output="ACCEPT"
 		uci_quiet set firewall.@zone[-1].forward="ACCEPT"
 		uci_quiet set firewall.@zone[-1].name="${zone}"
+		uci_quiet set firewall.dockerd=forwarding
+		uci_quiet set firewall.@forwarding[-1].src="${zone}"
+		uci_quiet set firewall.@forwarding[-1].dest='wan'
 		uci_quiet commit firewall
 	fi
 
@@ -99,6 +117,14 @@ uciadd() {
 		uci_quiet del_list firewall.${zone}.network="${iface}"
 		uci_quiet add_list firewall.${zone}.network="${iface}"
 		uci_quiet commit firewall
+	fi
+
+	# Add docker interface to LAN zone
+	lan_zone=$(find_lan_zone)
+	if [ -n "$lan_zone" ]; then
+		uci del_list firewall.${lan_zone}.network="${iface}"
+		uci add_list firewall.${lan_zone}.network="${iface}"
+		uci commit firewall
 	fi
 
 	reload_config
@@ -150,7 +176,7 @@ ucidel() {
 }
 
 process_config() {
-	local alt_config_file data_root log_level iptables ip6tables bip
+	local alt_config_file data_root log_level nftables bip
 
 	[ -f /etc/config/dockerd ] || {
 		# Use the daemon default configuration
@@ -171,8 +197,7 @@ process_config() {
 
 	config_get data_root globals data_root "/opt/docker/"
 	config_get log_level globals log_level "warn"
-	config_get_bool iptables globals iptables "1"
-	config_get_bool ip6tables globals ip6tables "0"
+	config_get_bool nftables globals nftables "1"
 
 	# Don't add these options by default
 	# omission == docker defaults
@@ -190,13 +215,22 @@ process_config() {
 	config_get https_proxy proxies https_proxy "${https_proxy}"
 	config_get no_proxy proxies no_proxy "${no_proxy}"
 	config_get storage_driver globals storage_driver ""
+	config_get buildkit globals buildkit "0"
+	config_get experimental globals experimental "0"
 
 	. /usr/share/libubox/jshn.sh
 	json_init
 	json_add_string "data-root" "${data_root}"
 	json_add_string "log-level" "${log_level}"
-	json_add_boolean "iptables" "${iptables}"
-	json_add_boolean "ip6tables" "${ip6tables}"
+	[ "${nftables}" = "1" ] && {
+		json_add_string "firewall-backend" "nftables"
+	}
+	[ "${buildkit}" = "1" ] && {
+		json_add_object 'features'
+		json_add_boolean "buildkit" "${buildkit}"
+		json_close_object
+	}
+	[ "${experimental}" = "1" ] && json_add_boolean "experimental" "${experimental}"
 	[ -z "${log_driver}" ] || json_add_string "log-driver" "${log_driver}"
 	[ -z "${bip}" ] || json_add_string "bip" "${bip}"
 	[ -z "${registry_mirrors}" ] || json_add_array "registry-mirrors"
@@ -221,8 +255,6 @@ process_config() {
 	fi
 	[ -z "${storage_driver}" ] || json_add_string "storage-driver" "${storage_driver}"
 	json_dump > "${DOCKERD_CONF}"
-
-	[ "${iptables}" -eq "1" ] && config_foreach iptables_add_blocking_rule firewall
 }
 
 start_service() {
@@ -248,49 +280,6 @@ reload_service() {
 
 service_triggers() {
 	procd_add_reload_trigger 'dockerd'
-}
-
-iptables_add_blocking_rule() {
-	local cfg="${1}"
-
-	local device=""
-	local extra_iptables_args=""
-
-	handle_iptables_rule() {
-		local interface="${1}"
-		local outbound="${2}"
-		local extra_iptables_args="${3}"
-
-		local inbound=""
-
-		. /lib/functions/network.sh
-		network_get_physdev inbound "${interface}"
-
-		[ -z "${inbound}" ] && {
-			logger -t "dockerd-init" -p notice "Unable to get physical device for interface ${interface}"
-			return
-		}
-
-		# Wait for a maximum of 10 second per command, retrying every millisecond
-		local iptables_wait_args="--wait 10 --wait-interval 1000"
-
-		# Ignore errors as it might already be present
-		iptables ${iptables_wait_args} --table filter --new DOCKER-USER 2>/dev/null
-		if ! iptables ${iptables_wait_args} --table filter --check DOCKER-USER --in-interface "${inbound}" --out-interface "${outbound}" ${extra_iptables_args} --jump REJECT 2>/dev/null; then
-			logger -t "dockerd-init" -p notice "Drop traffic from ${inbound} to ${outbound}"
-			iptables ${iptables_wait_args} --table filter --insert DOCKER-USER --in-interface "${inbound}" --out-interface "${outbound}" ${extra_iptables_args} --jump REJECT
-		fi
-	}
-
-	config_get device "${cfg}" device
-
-	[ -z "${device}" ] && {
-		logger -t "dockerd-init" -p notice "No device configured for ${cfg}"
-		return
-	}
-
-	config_get extra_iptables_args "${cfg}" extra_iptables_args
-	config_list_foreach "${cfg}" blocked_interfaces handle_iptables_rule "${device}" "${extra_iptables_args}"
 }
 
 stop_service() {
