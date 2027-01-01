@@ -1,26 +1,29 @@
-# OpenWrt packages feed
+# ZeroWrt packages feed
 
-## Description
+社区维护的软件包（应用、内核模块与库），以及 ZeroWrt 定制软件包。
 
-This is the OpenWrt "packages"-feed containing community-maintained build scripts, options and patches for applications, modules and libraries used within OpenWrt.
+本仓库是 [ZeroWrt](https://github.com/zerowrt) 组织的 `packages` feed，基于官方 OpenWrt 25.12.7 钉版 feed，在其之上叠加 ZeroWrt 定制提交。默认分支为 `zerowrt-25.12`，跟随官方 25.12.x 小版本合并更新。
 
-Installation of pre-built packages is handled directly by the **opkg** utility within your running OpenWrt system or by using the [OpenWrt SDK](https://openwrt.org/docs/guide-developer/using_the_sdk) on a build system.
+## 使用
 
-## Usage
+在 OpenWrt/ZeroWrt 构建树的 `feeds.conf.default`（或 `feeds.conf`）中加入：
 
-This repository is intended to be layered on-top of an OpenWrt buildroot. If you do not have an OpenWrt buildroot installed, see the documentation at: [OpenWrt Buildroot – Installation](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem) on the OpenWrt support site.
-
-This feed is enabled by default. To install all its package definitions, run:
 ```
+src-git packages https://github.com/zerowrt/packages.git;zerowrt-25.12
+```
+
+然后更新并安装本 feed 的全部软件包定义：
+
+```sh
 ./scripts/feeds update packages
 ./scripts/feeds install -a -p packages
 ```
 
-## License
+## 说明
 
-See [LICENSE](LICENSE) file.
- 
-## Package Guidelines
+- 官方基线之上的定制内容见本分支提交历史。
+- 问题反馈与交流请到 ZeroWrt 组织主页：https://github.com/zerowrt
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) file.
+## 许可证
 
+见 [LICENSE](LICENSE) 文件。
